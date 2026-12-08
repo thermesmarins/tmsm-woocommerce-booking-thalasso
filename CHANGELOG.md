@@ -1,3 +1,8 @@
+### 1.3.0: December 8th, 2026
+* Expose the Package post type in the REST API, like Discovery and Spa Treatment
+* Expose the ACF field groups of Packages, Spa Treatments and Discoveries (Forfaits, Soins, Découverte, Vidéo) in the REST API, in the `acf` key
+* Restrict the REST API routes of Package, Discovery and Spa Treatment to users who can edit content: anonymous visitors get a 401 error and logged-in users without the `edit_posts` capability get a 403 error
+
 ### 1.2.11: July 9th, 2026
 * Add Polylang translation settings (`sync` or `translate`) to every ACF field, so Polylang Pro knows how to handle each field across languages
 * Fix ACF taxonomy fields (duration, objective, package type, trip type, accommodation type, discovery type, spa treatment type) not being synchronized to translations on save
