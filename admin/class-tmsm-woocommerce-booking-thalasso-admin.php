@@ -211,6 +211,8 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 		$opts['show_in_menu']                           = true;
 		$opts['show_in_nav_menu']                       = true;
 		$opts['show_ui']                                = true;
+		$opts['show_in_rest']                           = true;
+		$opts['rest_base']                              = 'package';
 		$opts['supports']                               = array('title', 'editor', 'thumbnail', 'page-attributes', 'excerpt', 'comments');
 		$opts['taxonomies']                             = array();
 		$opts['capabilities']['delete_others_posts']    = "delete_others_posts";
@@ -651,6 +653,41 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 				$query->set('order', 'ASC');
 			}
 		}
+	}
+
+	/**
+	 * Restrict the REST API routes of package, discovery and spatreatment to users who can edit content.
+	 *
+	 * These post types are exposed in the REST API (with their ACF fields) so that authenticated
+	 * clients can read and edit them. Anonymous visitors (401) and logged-in users without the
+	 * edit_posts capability, such as WooCommerce customers (403), must not be able to read them,
+	 * as ACF fields contain internal identifiers (e.g. Resaweb ids).
+	 *
+	 * @param mixed           $result  Response to replace the requested version with. Null to continue.
+	 * @param WP_REST_Server  $server  Server instance.
+	 * @param WP_REST_Request $request Request used to generate the response.
+	 *
+	 * @return mixed|WP_Error
+	 */
+	public function restrict_rest_access($result, $server, $request)
+	{
+		if (null !== $result) {
+			return $result;
+		}
+
+		if (1 !== preg_match('#^/wp/v2/(package|discovery|spatreatment)(/|$)#i', $request->get_route())) {
+			return $result;
+		}
+
+		if (current_user_can('edit_posts')) {
+			return $result;
+		}
+
+		return new WP_Error(
+			'rest_forbidden',
+			__('Sorry, you are not allowed to access this resource.', 'tmsm-woocommerce-booking-thalasso'),
+			array('status' => rest_authorization_required_code())
+		);
 	}
 
 	/**
@@ -1127,6 +1164,7 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 						),
 						'active' => true,
 						'description' => '',
+						'show_in_rest' => true,
 					));
 
 					acf_add_local_field_group(array(
@@ -1350,6 +1388,7 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 						),
 						'active' => true,
 						'description' => '',
+						'show_in_rest' => true,
 					));
 
 					acf_add_local_field_group(array(
@@ -1546,6 +1585,7 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 						'hide_on_screen' => '',
 						'active' => true,
 						'description' => '',
+						'show_in_rest' => true,
 					));
 
 					acf_add_local_field_group(array(
@@ -1942,6 +1982,7 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 						),
 						'active' => true,
 						'description' => '',
+						'show_in_rest' => true,
 					));
 
 					acf_add_local_field_group(array(

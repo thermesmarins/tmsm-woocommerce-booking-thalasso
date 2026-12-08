@@ -185,6 +185,9 @@ class Tmsm_Woocommerce_Booking_Thalasso
 		$this->loader->add_action('init', $plugin_admin, 'register_post_type_spatreatment');
 		$this->loader->add_action('pre_get_posts', $plugin_admin, 'pre_get_posts');
 
+		// REST API: require authentication on package, discovery and spatreatment routes
+		$this->loader->add_filter('rest_pre_dispatch', $plugin_admin, 'restrict_rest_access', 10, 3);
+
 		// Taxonomies
 		$this->loader->add_action('init', $plugin_admin, 'register_taxonomy_accommodationtype');
 		$this->loader->add_action('init', $plugin_admin, 'register_taxonomy_packagetype');
