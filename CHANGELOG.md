@@ -1,3 +1,8 @@
+### 1.3.1: December 9th, 2026
+* REST API access to Package, Discovery and Spa Treatment now requires the `edit_others_posts` capability (Editor and above), so Contributors and Authors can no longer read their ACF fields
+* Keep the classic editor on Packages, which would otherwise switch to Gutenberg now that they are exposed in the REST API
+* Re-run the Polylang taxonomy synchronization fix after a REST API create or update, as ACF does not fire `acf/save_post` for REST writes
+
 ### 1.3.0: December 8th, 2026
 * Expose the Package post type in the REST API, like Discovery and Spa Treatment
 * Expose the ACF field groups of Packages, Spa Treatments and Discoveries (Forfaits, Soins, Découverte, Vidéo) in the REST API, in the `acf` key
