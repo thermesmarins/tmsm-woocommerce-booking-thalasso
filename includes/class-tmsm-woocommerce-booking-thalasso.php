@@ -188,6 +188,14 @@ class Tmsm_Woocommerce_Booking_Thalasso
 		// REST API: require authentication on package, discovery and spatreatment routes
 		$this->loader->add_filter('rest_pre_dispatch', $plugin_admin, 'restrict_rest_access', 10, 3);
 
+		// Keep the classic editor on packages (show_in_rest would otherwise switch them to Gutenberg)
+		$this->loader->add_filter('use_block_editor_for_post_type', $plugin_admin, 'disable_block_editor_for_package', 10, 2);
+
+		// REST API writes: re-run the Polylang taxonomy sync fix, as ACF does not fire acf/save_post for them
+		foreach (array('package', 'discovery', 'spatreatment') as $rest_post_type) {
+			$this->loader->add_action('rest_after_insert_' . $rest_post_type, $plugin_admin, 'rest_after_insert_sync_translations', 20, 3);
+		}
+
 		// Taxonomies
 		$this->loader->add_action('init', $plugin_admin, 'register_taxonomy_accommodationtype');
 		$this->loader->add_action('init', $plugin_admin, 'register_taxonomy_packagetype');

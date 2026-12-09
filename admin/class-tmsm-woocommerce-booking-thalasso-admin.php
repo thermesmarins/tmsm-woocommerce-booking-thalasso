@@ -660,8 +660,12 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 	 *
 	 * These post types are exposed in the REST API (with their ACF fields) so that authenticated
 	 * clients can read and edit them. Anonymous visitors (401) and logged-in users without the
-	 * edit_posts capability, such as WooCommerce customers (403), must not be able to read them,
-	 * as ACF fields contain internal identifiers (e.g. Resaweb ids).
+	 * edit_others_posts capability (Editor and above), such as WooCommerce customers, Contributors
+	 * and Authors (403), must not be able to read them, as ACF fields contain internal
+	 * identifiers (e.g. Resaweb ids).
+	 *
+	 * edit_others_posts is used instead of edit_posts because these post types remap their
+	 * edit_posts capability to the core edit_posts, which Contributors and Authors also have.
 	 *
 	 * @param mixed           $result  Response to replace the requested version with. Null to continue.
 	 * @param WP_REST_Server  $server  Server instance.
@@ -679,7 +683,7 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 			return $result;
 		}
 
-		if (current_user_can('edit_posts')) {
+		if (current_user_can('edit_others_posts')) {
 			return $result;
 		}
 
@@ -688,6 +692,27 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 			__('Sorry, you are not allowed to access this resource.', 'tmsm-woocommerce-booking-thalasso'),
 			array('status' => rest_authorization_required_code())
 		);
+	}
+
+	/**
+	 * Keep the classic editor on the Package post type.
+	 *
+	 * Enabling show_in_rest makes WordPress switch a post type to the block editor (Gutenberg)
+	 * as soon as it supports "editor". Packages were edited with the classic editor before being
+	 * exposed in the REST API, so this keeps the same editing screen for the team.
+	 *
+	 * @param bool   $use_block_editor Whether the post type can be edited with the block editor.
+	 * @param string $post_type        Post type name.
+	 *
+	 * @return bool
+	 */
+	public function disable_block_editor_for_package($use_block_editor, $post_type)
+	{
+		if ('package' === $post_type) {
+			return false;
+		}
+
+		return $use_block_editor;
 	}
 
 	/**
@@ -2485,6 +2510,23 @@ class Tmsm_Woocommerce_Booking_Thalasso_Admin
 						update_post_meta($tr_id, $marker_key, $new_ids);
 					}
 				}
+			}
+
+			/**
+			 * Re-runs the Polylang taxonomy sync fix after a post is created or updated through the REST API.
+			 *
+			 * ACF fields saved through the REST API are written with update_field() and do not fire
+			 * `acf/save_post`, so acf_fix_synced_taxonomy_fields() would never run for them. The
+			 * `rest_after_insert_{post_type}` hook fires once the `acf` key has been saved.
+			 *
+			 * @since 1.3.1
+			 * @param WP_Post         $post     Inserted or updated post.
+			 * @param WP_REST_Request $request  Request object.
+			 * @param bool            $creating True when creating a post, false when updating.
+			 */
+			public function rest_after_insert_sync_translations($post, $request, $creating)
+			{
+				$this->acf_fix_synced_taxonomy_fields($post->ID);
 			}
 
 			/**
